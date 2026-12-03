@@ -1,4 +1,5 @@
-import { DeviceProcess } from 'bare-device'
+import build = require('bare-build')
+import { AppDevice, DeviceProcess } from 'bare-device'
 import { Report } from 'bare-refresh'
 import RefreshServer from 'bare-refresh/server'
 import { LaunchOptions } from './lib/launch'
@@ -18,16 +19,21 @@ interface LoopOptions {
   base?: string
   /** The host to build for. Defaults to this machine. */
   host?: string
-  /** The name of the device to run on. Defaults to a device of `host` that is already running. */
-  device?: string | null
+  /**
+   * The device to run on, or its name. Defaults to a device of `host` that is already running.
+   */
+  device?: AppDevice | string | null
   /** The port the server listens on. Defaults to `9000`. */
   port?: number
-  /** The address the application connects to. Defaults to `127.0.0.1`. */
+  /**
+   * The address the application connects to. Defaults to the address the device reaches this
+   * machine at, as `reverse()` of `bare-device` resolves with.
+   */
   address?: string
   name: string
   identifier: string
-  /** The runtime to build the app with. */
-  runtime: string
+  /** The runtime to build the app with, as a specifier or as the module it names. */
+  runtime: string | object
   /** Defaults to `<base>/.refresh`. */
   staging?: string
   /** The output directory. Defaults to `<base>/out-dev/<host>`. */
@@ -35,8 +41,18 @@ interface LoopOptions {
   transport: Transport
   /** Modules to leave out of the bundle, as the host provides them. */
   builtins?: string[]
-  /** The specifiers of modules to attach to the host, such as `bare-native/overlay`. */
-  attach?: string[]
+  /**
+   * Functions to pass every bundle of the application through, in order, as `transforms` of
+   * `bare-build`. They are not applied to the host, which takes them from `build`.
+   */
+  transforms?: build.Transform[]
+  /**
+   * The modules to attach to the host, such as `bare-native/overlay`, each as a specifier or an
+   * absolute path, or as one of those and options to pass after the host.
+   */
+  attach?: (string | [specifier: string, options: unknown])[]
+  /** More options for `bare-build`, such as signing options. */
+  build?: Record<string, unknown>
   /** Called before every pack, such as to run a compiler. */
   prepare?: (() => unknown) | null
   /** How to launch the app. Defaults to `bare-refresh-loop/launch`. */

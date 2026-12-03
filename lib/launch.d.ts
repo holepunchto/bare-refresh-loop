@@ -1,10 +1,12 @@
-import { AppDevice, DeviceProcess } from 'bare-device'
+import { Device, DeviceProcess } from 'bare-device'
 
 interface LaunchOptions {
-  device: AppDevice
+  device: Device
   host: string
   /** The output directory of the build. */
   out: string
+  /** The path of the app that was built. */
+  app: string
   name: string
   identifier: string
   /** The port the server listens on. */
@@ -12,8 +14,7 @@ interface LaunchOptions {
 }
 
 /**
- * Install and launch the app in `out` on `device`, after making `port` on this machine reachable
- * from the device. Resolves with `null` if the platform of `device` has no app to launch.
+ * Install and launch `app` on `device`. Resolves with `null` if `device` cannot launch apps.
  */
 declare function launch(opts: LaunchOptions): Promise<DeviceProcess | null>
 
