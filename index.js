@@ -12,12 +12,12 @@ module.exports = async function* loop(opts = {}) {
     entry,
     base = path.dirname(entry),
     host: requested = `${os.platform()}-${os.arch()}`,
-    device: name = null,
+    device: query = null,
     port = 9000,
-    address = '127.0.0.1',
     staging = path.join(base, '.refresh'),
     transport,
     builtins = [],
+    transforms = [],
     attach = [],
     prepare = null,
     launch = defaultLaunch,
@@ -25,7 +25,7 @@ module.exports = async function* loop(opts = {}) {
     delay
   } = opts
 
-  const device = await find({ platform: requested.split('-', 1)[0], name })
+  const device = await find({ platform: requested.split('-', 1)[0], name: query })
 
   // This machine can run more than its own host, such as `darwin-x64` under
   // Rosetta, so only another device decides what to build for.
@@ -70,7 +70,7 @@ module.exports = async function* loop(opts = {}) {
   async function pack() {
     if (prepare !== null) await prepare()
 
-    const packed = await build.pack({ entry, host, builtins })
+    const packed = await build.pack({ entry, host, builtins, transforms })
 
     root = packed.root
     sources = new Set(packed.files)
@@ -99,7 +99,10 @@ module.exports = async function* loop(opts = {}) {
 
     yield { type: 'build', out }
 
-    await build(bundle, {
+    // The address is built into the app, so it is settled before building.
+    const address = opts.address || (await device.reverse(port))
+
+    const built = await build(bundle, {
       base,
       entry,
       staging,
@@ -110,7 +113,8 @@ module.exports = async function* loop(opts = {}) {
       runtime: opts.runtime,
       client: transport.client,
       options: { port, host: address },
-      attach
+      attach,
+      build: opts.build
     })
 
     const server = new RefreshServer(pack)
@@ -129,6 +133,7 @@ module.exports = async function* loop(opts = {}) {
       device,
       host,
       out,
+      app: built,
       name: opts.name,
       identifier: opts.identifier,
       port
