@@ -50,11 +50,11 @@
   },
   "homepage": "https://github.com/holepunchto/bare-refresh-loop#readme",
   "dependencies": {
-    "bare-device": "^0.1.0",
+    "bare-device": "^0.1.14",
     "bare-os": "^3.9.3",
     "bare-path": "^3.1.2",
     "bare-refresh": "^0.1.0",
-    "bare-refresh-build": "^0.1.0",
+    "bare-refresh-build": "^0.1.4",
     "bare-refresh-watch": "^0.1.0",
     "bare-url": "^2.5.4"
   },

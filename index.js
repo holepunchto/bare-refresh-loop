@@ -1,6 +1,5 @@
 const os = require('os')
 const path = require('path')
-const { fileURLToPath } = require('url')
 const build = require('bare-refresh-build')
 const watch = require('bare-refresh-watch')
 const RefreshServer = require('bare-refresh/server')
@@ -18,6 +17,11 @@ module.exports = async function* loop(opts = {}) {
     transport,
     builtins = [],
     transforms = [],
+    readModule,
+    listPrefix,
+    resolveModule,
+    aliases,
+    preload = [],
     attach = [],
     prepare = null,
     launch = defaultLaunch,
@@ -41,8 +45,7 @@ module.exports = async function* loop(opts = {}) {
   let watcher = null
   let sockets = null
   let app = null
-  let sources = new Set()
-  let root = null
+  let sources = new Map()
   let linked = null
 
   function emit(event) {
@@ -70,12 +73,21 @@ module.exports = async function* loop(opts = {}) {
   async function pack() {
     if (prepare !== null) await prepare()
 
-    const packed = await build.pack({ entry, host, builtins, transforms })
+    const packed = await build.pack({
+      entry,
+      preload,
+      host,
+      builtins,
+      transforms,
+      readModule,
+      listPrefix,
+      resolveModule,
+      aliases
+    })
 
-    root = packed.root
-    sources = new Set(packed.files)
+    sources = packed.sources
 
-    if (watcher !== null) watcher.update([...sources, ...inputs])
+    if (watcher !== null) watcher.update([...sources.values(), ...inputs])
 
     // Native code is only ever added by building the app, so a bundle that
     // needs an addon the app was not built with would fail to load it.
@@ -105,6 +117,7 @@ module.exports = async function* loop(opts = {}) {
     const built = await build(bundle, {
       base,
       entry,
+      preload,
       staging,
       out,
       host,
@@ -114,7 +127,8 @@ module.exports = async function* loop(opts = {}) {
       client: transport.client,
       options: { port, host: address },
       attach,
-      build: opts.build
+      // The entry is linked, so the app is built from modules read the same way.
+      build: { ...opts.build, readModule, listPrefix, resolveModule, aliases }
     })
 
     const server = new RefreshServer(pack)
@@ -140,15 +154,16 @@ module.exports = async function* loop(opts = {}) {
     })
 
     if (app !== null) {
-      if (app.stdout) lines(app.stdout, (line) => emit({ type: 'stdout', line }))
-      if (app.stderr) lines(app.stderr, (line) => emit({ type: 'stderr', line }))
+      app
+        .on('stdout', (line) => emit({ type: 'stdout', line }))
+        .on('stderr', (line) => emit({ type: 'stderr', line }))
     }
 
     while (queued.length > 0) yield queued.shift()
 
     yield { type: 'launch', app, out }
 
-    watcher = watch([...sources, ...inputs], { delay }, () =>
+    watcher = watch([...sources.values(), ...inputs], { delay }, () =>
       server.update().catch((error) => emit({ type: 'error', error }))
     )
 
@@ -162,11 +177,7 @@ module.exports = async function* loop(opts = {}) {
   }
 
   function locate(key) {
-    if (root === null) return null
-
-    const file = fileURLToPath(new URL('.' + key, root))
-
-    return sources.has(file) ? file : null
+    return sources.get(key) || null
   }
 
   // The frames of the application with their paths on disk, leaving out the
@@ -220,20 +231,4 @@ module.exports = async function* loop(opts = {}) {
 
     return `[${report.phase}]${where}\n${body}${after}`
   }
-}
-
-function lines(stream, online) {
-  let buffered = ''
-
-  stream
-    .on('data', (data) => {
-      const parts = (buffered + data.toString()).split(/\r?\n/)
-
-      buffered = parts.pop()
-
-      for (const line of parts) online(line)
-    })
-    .on('end', () => {
-      if (buffered !== '') online(buffered)
-    })
 }

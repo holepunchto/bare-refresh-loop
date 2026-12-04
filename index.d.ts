@@ -47,6 +47,27 @@ interface LoopOptions {
    */
   transforms?: build.Transform[]
   /**
+   * Read the source of the module at `url`, or `null` if there is none, such as for an entry that
+   * is never written to disk. Used both to pack the application and to link its addons. Defaults
+   * to reading the file.
+   */
+  readModule?: build.BuildOptions['readModule']
+  /** List the files under the prefix `url`. Defaults to listing the directory. */
+  listPrefix?: build.BuildOptions['listPrefix']
+  /** Resolve the module at `url`. Defaults to its real path, following symbolic links. */
+  resolveModule?: build.BuildOptions['resolveModule']
+  /**
+   * Extensions to type and store modules by in place of their own, such as `{ '.jsx': '.js' }`.
+   * Used both to pack the application and to link its addons.
+   */
+  aliases?: build.BuildOptions['aliases']
+  /**
+   * Modules to run before `entry` inside the application, such as a refresh runtime that must see
+   * the same modules as the application, as `bare-refresh-build` takes them.
+   * Defaults to `[]`.
+   */
+  preload?: string[]
+  /**
    * The modules to attach to the host, such as `bare-native/overlay`, each as a specifier or an
    * absolute path, or as one of those and options to pass after the host.
    */
