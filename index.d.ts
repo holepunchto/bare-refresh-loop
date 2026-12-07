@@ -78,6 +78,8 @@ interface LoopOptions {
   prepare?: (() => unknown) | null
   /** How to launch the app. Defaults to `bare-refresh-loop/launch`. */
   launch?: (opts: LaunchOptions) => Promise<DeviceProcess | null>
+  /** The arguments to launch the app with, which `launch` is given. Defaults to `[]`. */
+  args?: string[]
   /** More files to watch, such as the input of `prepare`, relative to `base`. */
   watching?: string[]
   /** How many milliseconds changes have to stop for before the application is updated. */

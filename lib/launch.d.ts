@@ -11,6 +11,8 @@ interface LaunchOptions {
   identifier: string
   /** The port the server listens on. */
   port: number
+  /** The arguments to launch the app with. Defaults to `[]`. */
+  args?: string[]
 }
 
 /**

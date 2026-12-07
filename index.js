@@ -26,6 +26,7 @@ module.exports = async function* loop(opts = {}) {
     attach = [],
     prepare = null,
     launch = defaultLaunch,
+    args = [],
     watching = [],
     delay
   } = opts
@@ -149,7 +150,8 @@ module.exports = async function* loop(opts = {}) {
       app: built,
       name: opts.name,
       identifier: opts.identifier,
-      port
+      port,
+      args
     })
 
     if (app !== null) {
