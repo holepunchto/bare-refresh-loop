@@ -36,7 +36,7 @@ interface LoopOptions {
   runtime: string | object
   /** Defaults to `<base>/.refresh`. */
   staging?: string
-  /** The output directory. Defaults to `<base>/out-dev/<host>`. */
+  /** The output directory, which `bare-build` writes a directory for the platform into. Defaults to `<base>/out-dev`. */
   out?: string
   transport: Transport
   /** Modules to leave out of the bundle, as the host provides them. */

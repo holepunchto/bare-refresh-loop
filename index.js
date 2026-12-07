@@ -14,6 +14,7 @@ module.exports = async function* loop(opts = {}) {
     device: query = null,
     port = 9000,
     staging = path.join(base, '.refresh'),
+    out = path.join(base, 'out-dev'),
     transport,
     builtins = [],
     transforms = [],
@@ -34,8 +35,6 @@ module.exports = async function* loop(opts = {}) {
   // This machine can run more than its own host, such as `darwin-x64` under
   // Rosetta, so only another device decides what to build for.
   const host = device.kind === 'local' ? requested : device.host
-
-  const out = opts.out || path.join(base, 'out-dev', host)
 
   const inputs = watching.map((file) => path.resolve(base, file))
 
