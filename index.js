@@ -6,6 +6,9 @@ const RefreshServer = require('bare-refresh/server')
 const { find } = require('bare-device')
 const defaultLaunch = require('./lib/launch')
 
+// Takes the place of the next event once the loop is aborted.
+const ABORTED = Symbol('aborted')
+
 module.exports = async function* loop(opts = {}) {
   const {
     entry,
@@ -28,7 +31,8 @@ module.exports = async function* loop(opts = {}) {
     launch = defaultLaunch,
     args = [],
     watching = [],
-    delay
+    delay,
+    signal = null
   } = opts
 
   const device = await find({ platform: requested.split('-', 1)[0], name: query })
@@ -104,7 +108,15 @@ module.exports = async function* loop(opts = {}) {
     return packed.bundle
   }
 
+  const onabort = () => emit(ABORTED)
+
+  if (signal !== null) signal.addEventListener('abort', onabort, { once: true })
+
+  const aborted = () => signal !== null && signal.aborted
+
   try {
+    if (aborted()) return
+
     yield { type: 'pack', host }
 
     const bundle = await pack()
@@ -130,6 +142,8 @@ module.exports = async function* loop(opts = {}) {
       // The entry is linked, so the app is built from modules read the same way.
       build: { ...opts.build, readModule, listPrefix, resolveModule, aliases }
     })
+
+    if (aborted()) return
 
     const server = new RefreshServer(pack)
 
@@ -160,7 +174,15 @@ module.exports = async function* loop(opts = {}) {
         .on('stderr', (line) => emit({ type: 'stderr', line }))
     }
 
-    while (queued.length > 0) yield queued.shift()
+    if (aborted()) return
+
+    while (queued.length > 0) {
+      const event = queued.shift()
+
+      if (event === ABORTED) return
+
+      yield event
+    }
 
     yield { type: 'launch', app, out }
 
@@ -170,8 +192,16 @@ module.exports = async function* loop(opts = {}) {
 
     yield { type: 'watch', files: watcher.files }
 
-    while (true) yield await next()
+    while (true) {
+      const event = await next()
+
+      if (event === ABORTED) return
+
+      yield event
+    }
   } finally {
+    if (signal !== null) signal.removeEventListener('abort', onabort)
+
     if (watcher !== null) watcher.close()
     if (sockets !== null) sockets.close()
     if (app !== null) await app.close()

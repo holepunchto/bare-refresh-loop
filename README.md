@@ -35,6 +35,18 @@ for await (const event of loop({
 }
 ```
 
+Returning from the loop, such as by breaking out of `for await`, stops watching and serving, and closes the application. So does aborting the `signal` option, which also ends the loop while it waits for the next event:
+
+```js
+const controller = new AbortController()
+
+process.once('SIGINT', () => controller.abort())
+
+for await (const event of loop({ ...opts, signal: controller.signal })) {
+  // ...
+}
+```
+
 ## License
 
 Apache-2.0

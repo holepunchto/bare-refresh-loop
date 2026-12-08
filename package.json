@@ -59,10 +59,14 @@
     "bare-url": "^2.5.4"
   },
   "peerDependencies": {
+    "bare-abort-controller": "*",
     "bare-build": "*"
   },
   "peerDependenciesMeta": {
     "bare-build": {
+      "optional": true
+    },
+    "bare-abort-controller": {
       "optional": true
     }
   },

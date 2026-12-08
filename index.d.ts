@@ -1,3 +1,4 @@
+import { type AbortSignal } from 'bare-abort-controller'
 import build = require('bare-build')
 import { AppDevice, DeviceProcess } from 'bare-device'
 import { Report } from 'bare-refresh'
@@ -84,6 +85,10 @@ interface LoopOptions {
   watching?: string[]
   /** How many milliseconds changes have to stop for before the application is updated. */
   delay?: number
+  /**
+   * Ends the loop once aborted, as returning from it does, even while it waits for the next event.
+   */
+  signal?: AbortSignal | null
 }
 
 type LoopEvent =
@@ -116,7 +121,7 @@ type LoopEvent =
 /**
  * Build the application, launch it, and update it whenever the files that went into it change,
  * yielding what happens along the way. Returning from the loop, such as by breaking out of a
- * `for await` loop, stops watching and serving, and closes the application. Only JavaScript is
+ * `for await` loop, or aborting `signal`, stops watching and serving, and closes the application. Only JavaScript is
  * refreshed, so a rebuilt addon requires a restart.
  */
 declare function loop(opts: LoopOptions): AsyncGenerator<LoopEvent, void, undefined>
